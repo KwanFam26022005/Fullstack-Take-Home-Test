@@ -1,9 +1,10 @@
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
+
 from indexer import sync
 from source import scrape
 
@@ -28,7 +29,7 @@ def main():
         return 1
     finally:
         counts["chunks_embedded"] = counts["files_indexed"]
-        counts["finished_at"] = datetime.now(timezone.utc).isoformat()
+        counts["finished_at"] = datetime.now(UTC).isoformat()
         report = json.dumps(counts, indent=2)
         print(report, flush=True)
         Path("data").mkdir(exist_ok=True)

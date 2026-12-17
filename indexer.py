@@ -15,9 +15,13 @@ STRATEGY = {
 
 
 def connect(create=False):
-    client = OpenAI(
-        api_key=os.getenv("OPENAI_API_KEY") or os.environ["API_KEY"], timeout=60
-    )
+    key = (os.getenv("OPENAI_API_KEY") or os.getenv("API_KEY") or "").strip()
+    # Docker --env-file retains wrapping quotes that dotenv normally removes.
+    if len(key) >= 2 and key[0] in (chr(34), chr(39)) and key[-1] == key[0]:
+        key = key[1:-1]
+    if not key:
+        raise ValueError("Missing API key")
+    client = OpenAI(api_key=key, timeout=60)
     stores = client.vector_stores
     if store_id := os.getenv("VECTOR_STORE_ID"):
         return client, stores.retrieve(store_id)
