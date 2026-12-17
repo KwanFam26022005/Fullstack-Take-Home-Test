@@ -7,3 +7,5 @@ __pycache__/
 .ruff_cache/
 .serena/
 *.pyc
+.playwright-cli/
+output/
