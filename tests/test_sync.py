@@ -67,3 +67,26 @@ def test_resume_missing_part_and_leave_unrelated_files_alone(store):
     assert run(big) == {"updated": 1, "files_indexed": 1}
     assert files[0].id == "other"
     assert run(big) == {"skipped": 1}
+
+
+def test_orphaned_store_reference_is_retired_even_when_file_is_gone(store):
+    import httpx
+    from openai import NotFoundError
+
+    client, files = store
+    run()
+    client.files.delete.side_effect = NotFoundError(
+        "Already removed",
+        response=httpx.Response(
+            404, request=httpx.Request("DELETE", "https://example.org")
+        ),
+        body=None,
+    )
+    client.vector_stores.files.delete.side_effect = lambda file_id, vector_store_id: (
+        files.pop(0)
+    )
+    assert run(DOC + " new") == {"updated": 1, "files_indexed": 1, "retired": 1}
+    client.vector_stores.files.delete.assert_called_once_with(
+        "f0", vector_store_id="vs"
+    )
+    assert run(DOC + " new") == {"skipped": 1}

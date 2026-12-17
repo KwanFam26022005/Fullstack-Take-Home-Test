@@ -4,8 +4,9 @@ import hashlib
 import os
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 
-from openai import OpenAI
+from openai import NotFoundError, OpenAI
 
 OWNER = "orbit-sync-v1"
 STRATEGY = {
@@ -71,8 +72,17 @@ def attach(client, store, key, digest, number, data):
             raise RuntimeError(f"Indexing failed for article {key}: {item.status}")
         return item.id
     except Exception:
-        client.files.delete(file.id)
+        retire(client, store, file.id)
         raise
+
+
+def retire(client, store, file_id):
+    # A deleted upload can remain listed in the store. Retry each operation
+    # independently so interrupted cleanup does not block subsequent runs.
+    with suppress(NotFoundError):
+        client.files.delete(file_id)
+    with suppress(NotFoundError):
+        client.vector_stores.files.delete(file_id, vector_store_id=store)
 
 
 def reconcile(client, store, key, doc, existing, counts):
@@ -90,13 +100,9 @@ def reconcile(client, store, key, doc, existing, counts):
     # Retain the previous version until every replacement is searchable.
     for item in existing:
         if item.id not in current.values():
-            client.files.delete(item.id)
+            retire(client, store, item.id)
             counts["retired"] += 1
-    action = (
-        "skipped"
-        if not missing and len(existing) == len(blocks)
-        else ("updated" if existing else "added")
-    )
+    action = "skipped" if not missing else ("updated" if existing else "added")
     counts[action] += 1
 
 
