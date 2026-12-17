@@ -28,7 +28,9 @@ def main():
         print(f"Job failed: {type(exc).__name__} {getattr(exc, 'code', '')}")
         return 1
     finally:
+        # Each bounded file is one logical chunk, counted only after indexing.
         counts["chunks_embedded"] = counts["files_indexed"]
+        counts["chunk_count_basis"] = "one bounded Markdown part per completed file"
         counts["finished_at"] = datetime.now(UTC).isoformat()
         report = json.dumps(counts, indent=2)
         print(report, flush=True)

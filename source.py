@@ -1,12 +1,13 @@
 """Fetch public English help articles and produce deterministic UTF-8 Markdown."""
 
+import html
 import re
 import time
 from pathlib import Path
 
 import httpx
 from bs4 import BeautifulSoup
-from markdownify import markdownify
+from markdownify import MarkdownConverter
 
 HOST = "https://support.optisigns.com"
 ENDPOINT = HOST + "/api/v2/help_center/en-us/articles.json"
@@ -58,6 +59,20 @@ def fetch(client):
         page += 1
 
 
+class ArticleMarkdown(MarkdownConverter):
+    def convert_soup(self, soup):
+        self.targets = {tag["href"][1:] for tag in soup.select("a[href^='#']")}
+        return super().convert_soup(soup)
+
+    def convert_a(self, el, text, parent_tags):
+        # Zendesk puts empty named anchors immediately before the target heading.
+        link = super().convert_a(el, text, parent_tags)
+        anchor = el.get("name") or el.get("id")
+        if anchor in self.targets and "_noformat" not in parent_tags:
+            return f'<a id="{html.escape(anchor)}"></a>{link}'
+        return link
+
+
 def clean(article):
     url = article["html_url"]
     if not url.startswith(HOST + "/hc/en-us/articles/"):
@@ -80,14 +95,17 @@ def clean(article):
         link = soup.new_tag("a", href=tag["src"])
         link.string = tag.get("title") or "Video"
         tag.replace_with(link)
-    body = markdownify(
-        str(soup),
-        heading_style="ATX",
-        bullets="-",
-        strip=["span"],
-        escape_underscores=False,
-        escape_asterisks=False,
-    ).strip()
+    body = (
+        ArticleMarkdown(
+            heading_style="ATX",
+            bullets="-",
+            strip=["span"],
+            escape_underscores=False,
+            escape_asterisks=False,
+        )
+        .convert_soup(soup)
+        .strip()
+    )
     if not body:
         raise ValueError(f"Empty article {article['id']}")
     title = " ".join(article["title"].split())

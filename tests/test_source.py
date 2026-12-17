@@ -72,3 +72,12 @@ def test_snapshot_incomplete():
     ) as client:
         with pytest.raises(ValueError, match="Incomplete"):
             fetch(client)
+
+
+def test_table_of_contents_keeps_named_destination():
+    doc = article(
+        '<a href="#Setup">Jump</a><p><a name="Setup"></a></p><h2>Setup guide</h2>'
+    )
+    assert "[Jump](#Setup)" in doc
+    assert '<a id="Setup"></a>' in doc
+    assert "## Setup guide" in doc
