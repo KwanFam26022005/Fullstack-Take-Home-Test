@@ -1,5 +1,12 @@
 # Design and verification notes
 
+## Reproduce the demo
+
+1. In a Python 3.12 virtual environment, follow the [local commands](../README.md#run-locally). The first sync creates **Orbit support**. Later runs find it by metadata. If you supply `VECTOR_STORE_ID`, use a dedicated store. The script removes obsolete uploads that it owns.
+2. In [Chat Playground](https://platform.openai.com/chat/edit), paste [the exact instructions](../prompt.txt), choose GPT-5.4 mini with low verbosity and attach the existing **Orbit support** store under File Search. Ask “How do I add a YouTube video?” The Python sync handles all file uploads.
+3. Run `python ask.py` to try the same question locally. Set `RUN_LIVE=1` before `python -m pytest -q` for one paid API check. The other tests use local fixtures. The container accepts either `OPENAI_API_KEY` or `API_KEY`.
+4. To deploy a copy, set the Actions secret `OPENAI_API_KEY`, enable **Daily sync** on the default branch and trigger a run. Verify the summary in [Actions](https://github.com/KwanFam26022005/Fullstack-Take-Home-Test/actions/workflows/daily.yml). Each run publishes a JSON artifact for 30 days.
+
 ## Ingestion
 
 The [Help Center API](https://developer.zendesk.com/api-reference/help_center/help-center-api/articles/) provides public article bodies, stable IDs and canonical URLs. A browser scraper would also download page navigation and add a browser dependency. The job checks the total across pages before syncing. A mismatch fails the run so another crawl can get a consistent snapshot.
@@ -22,4 +29,4 @@ GitHub Actions runs the same Docker image recipe as local development and gives 
 
 The trial bot's answer described Files/Assets, Apps, YouTube, a video URL, optional playback controls and Save. The [source guide](https://support.optisigns.com/hc/en-us/articles/360051014713-How-to-Use-YouTube-with-OptiSigns) and [Playground capture](playground.png) cover the same path. The first model tried gave six steps. GPT-5.4 mini with low verbosity kept the captured answer within five bullets.
 
-The initial crawl found 399 public English articles. Four guides indexed locally before the [first cloud run](https://github.com/KwanFam26022005/Fullstack-Take-Home-Test/actions/runs/50083506025) added 64 and skipped those four. The store reported 112 completed files for 68 distinct articles. A [repeat run](https://github.com/KwanFam26022005/Fullstack-Take-Home-Test/actions/runs/50084791328) skipped all 68 and uploaded zero files. Tests simulate changed content, failed replacement and partial recovery without editing public guides.
+The initial crawl found 399 public English articles. See the [run summaries](runs.md) for the selected corpus, a real update and a second pass with no writes.

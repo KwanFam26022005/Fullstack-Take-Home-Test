@@ -1,0 +1,13 @@
+{
+  "added": 0,
+  "updated": 0,
+  "skipped": 68,
+  "files_indexed": 0,
+  "retired": 0,
+  "failed": 0,
+  "status": "success",
+  "articles": 68,
+  "chunks_embedded": 0,
+  "chunk_count_basis": "one bounded Markdown part per completed file",
+  "finished_at": "2026-12-17T15:39:50.624807+00:00"
+}
